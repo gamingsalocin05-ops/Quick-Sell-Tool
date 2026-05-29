@@ -22,7 +22,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *
  * <p>When the user left-clicks an item in their inventory, every other matching
  * item in the player inventory is clicked in a snake order using the game's own
- * slot-click path (not raw packets), with a randomized delay of 0.01-0.09s
+ * slot-click path (not raw packets), with a randomized delay of 0.1-0.2s
  * between clicks.
  *
  * <p>Clicks fire on a background thread (for sub-tick timing) but the actual
@@ -38,18 +38,21 @@ public final class QuickSellManager {
     private static final AtomicBoolean running = new AtomicBoolean(false);
     private static final Random RANDOM = new Random();
 
-    /** Randomized delay between clicks: 0.01s - 0.09s. */
-    private static final int MIN_DELAY_MS = 10;
-    private static final int MAX_DELAY_MS = 90;
+    /** Randomized delay between clicks: 0.1s - 0.2s. */
+    private static final int MIN_DELAY_MS = 100;
+    private static final int MAX_DELAY_MS = 200;
     /** Initial pass plus cleanup re-scans. */
     private static final int MAX_PASSES = 5;
     /** Let the server apply a pass before re-scanning for stragglers. */
     private static final long SETTLE_MS = 200;
 
     /**
-     * Player-inventory indices in snake order: start at the top-right of the
-     * 3x9 main grid, alternate direction each row, then the hotbar left->right.
-     * Hotbar slot 9 (index 8) is intentionally excluded.
+     * Player-inventory indices in a VERTICAL snake. We walk one column at a time
+     * moving right -> left across the 9 columns. Each column spans all four rows
+     * (the 3 main-grid rows plus the hotbar slot directly below it). Columns
+     * alternate direction: the first (rightmost) column goes top -> bottom
+     * ("Down"), the next goes bottom -> top ("Up"), and so on. Hotbar slot 9
+     * (index 8) is intentionally excluded.
      */
     private static final int[] SNAKE_ORDER = buildSnakeOrder();
 
@@ -186,21 +189,24 @@ public final class QuickSellManager {
 
     private static int[] buildSnakeOrder() {
         List<Integer> order = new ArrayList<>();
-        // Main 3x9 grid: inventory indices 9..35, where index = 9 + row*9 + col.
-        for (int row = 0; row < 3; row++) {
-            if (row % 2 == 0) {
-                for (int col = 8; col >= 0; col--) {
-                    order.add(9 + row * 9 + col); // right -> left
+        // Columns right -> left. Index layout: main grid = 9 + row*9 + col
+        // (row 0 = top .. 2 = bottom), hotbar = col. A column read top -> bottom
+        // is therefore [9+col, 18+col, 27+col, col].
+        int k = 0; // traversal position; even = Down (top->bottom), odd = Up
+        for (int col = 8; col >= 0; col--, k++) {
+            int[] column = {9 + col, 18 + col, 27 + col, col};
+            if (k % 2 == 0) {
+                for (int idx : column) {           // Down: top -> bottom
+                    if (idx == 8) continue;        // skip hotbar slot 9
+                    order.add(idx);
                 }
             } else {
-                for (int col = 0; col <= 8; col++) {
-                    order.add(9 + row * 9 + col); // left -> right
+                for (int i = column.length - 1; i >= 0; i--) { // Up: bottom -> top
+                    int idx = column[i];
+                    if (idx == 8) continue;        // skip hotbar slot 9
+                    order.add(idx);
                 }
             }
-        }
-        // Hotbar: inventory indices 0..7, left -> right. Index 8 (slot 9) skipped.
-        for (int col = 0; col <= 7; col++) {
-            order.add(col);
         }
 
         int[] result = new int[order.size()];
