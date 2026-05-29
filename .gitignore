@@ -1,0 +1,24 @@
+# Gradle / build output
+.gradle/
+build/
+
+# Logs
+*.log
+
+# IDE / editor
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+bin/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Fabric/Loom run directory
+run/

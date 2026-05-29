@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "quicksell",
+  "version": "${version}",
+  "name": "Quick Sell",
+  "description": "Left-click an item in your inventory to auto-click every other matching item in a snake pattern.",
+  "authors": [
+    "salocin"
+  ],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.example.quicksell.QuickSellMod"
+    ]
+  },
+  "mixins": [
+    "quicksell.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

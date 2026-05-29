@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "com.example.quicksell.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "HandledScreenMixin",
+    "HandledScreenAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
